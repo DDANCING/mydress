@@ -19,7 +19,7 @@ const description =
 
 // IDs do Google e verificações vêm do .env para não depender de contas antigas
 const googleAnalyticsId = process.env.NEXT_PUBLIC_GA_ID;
-const googleAdsId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
+const googleAdsId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || "AW-18572263589";
 const googleTagIds = [googleAnalyticsId, googleAdsId].filter(Boolean) as string[];
 
 export const metadata: Metadata = {
