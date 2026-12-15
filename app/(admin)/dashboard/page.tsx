@@ -5,6 +5,7 @@ import { UpcomingOrders } from "@/components/dashboard/upcoming-orders";
 import { UpcomingSchedules } from "@/components/dashboard/upcoming-schedules";
 import { ActivityFeed } from "@/components/dashboard/activity-feed";
 import { ChartAreaInteractive } from "./_components/ChartAreaInteractive";
+import { BioWhatsappClicksCard } from "./_components/bio-whatsapp-clicks-card";
 import { Separator } from "@/components/ui/separator";
 import { HybridDataProvider } from "@/lib/hybrid-cache-strategy";
 import { RealTimeDataProvider } from "@/lib/realtime-data-provider";
@@ -42,6 +43,8 @@ async function DashboardStorePage() {
             </div>
           </div>
         </header>
+
+        <BioWhatsappClicksCard />
 
         {/* Real-time Data Section - Always fresh (no cache) */}
         <RealTimeDataProvider>

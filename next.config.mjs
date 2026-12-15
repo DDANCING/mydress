@@ -11,6 +11,9 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    agentUpgrade: "security",
+  },
   poweredByHeader: false,
   images: {
     // AVIF primeiro (menor), WebP para navegadores sem suporte

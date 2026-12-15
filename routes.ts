@@ -24,6 +24,7 @@ export const publicRoutes = [
   "/api/webhook",
   "/api/products",
   "/api/products/:productId/availability",
+  "/api/bio/whatsapp-click",
   "/api/webhooks/stripe",
   "/api/auth/callback",
   "/api/coupons",

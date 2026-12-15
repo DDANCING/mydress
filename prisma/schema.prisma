@@ -463,6 +463,14 @@ model Visitor {
   updatedAt DateTime @updatedAt
 }
 
+model BioWhatsappClickDaily {
+  id        String   @id @default(uuid())
+  date      DateTime @unique
+  count     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model OutFinanceColumn {
   id        String  @id @default(uuid())
   name      String
