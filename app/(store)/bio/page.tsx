@@ -23,7 +23,7 @@ const item = {
 
 const links = [
   {
-    href: whatsappLink('Olá! Vim pelo site e gostaria de agendar uma prova de vestido.'),
+    href: whatsappLink('Olá! Gostaria de agendar uma prova de vestido.'),
     icon: <FaWhatsapp className="size-5 text-[#1f9d55]" />,
     label: 'Agendar prova',
     external: true,
@@ -52,17 +52,6 @@ const links = [
 export default function BioPage() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstall, setShowInstall] = useState(false);
-
-  const trackWhatsappClick = () => {
-    if (navigator.sendBeacon('/api/bio/whatsapp-click')) return;
-
-    void fetch('/api/bio/whatsapp-click', {
-      method: 'POST',
-      keepalive: true,
-    }).catch((error: unknown) => {
-      console.error('Não foi possível registrar o clique no WhatsApp da bio:', error);
-    });
-  };
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -104,7 +93,6 @@ export default function BioPage() {
                 href={link.href}
                 target={link.external ? '_blank' : undefined}
                 rel={link.external ? 'noopener noreferrer' : undefined}
-                onClick={link.primary ? trackWhatsappClick : undefined}
                 className={
                   link.primary
                     ? 'group flex h-14 items-center gap-3 rounded-full bg-primary px-5 text-primary-foreground transition-transform duration-300 hover:-translate-y-0.5 [&_svg]:text-primary-foreground'

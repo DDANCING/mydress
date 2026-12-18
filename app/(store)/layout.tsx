@@ -7,12 +7,14 @@ import { StoreThemeBody } from "./_components/brand/store-theme-body";
 import { storeFontVariables } from "./_components/brand/fonts";
 import { whatsappLink } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
+import { WhatsAppClickTracker } from "@/components/whatsapp-click-tracker";
 
 const Layout = ({ children }: { children: React.ReactNode }) => (
   <>
     <StoreThemeBody />
     <div className={cn("theme-store flex min-h-screen flex-col font-light", storeFontVariables)}>
       <div aria-hidden className="site-progress fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-gold" />
+      <WhatsAppClickTracker />
       <Navbar />
       <LightboxProvider>
         <main className="flex-1">{children}</main>

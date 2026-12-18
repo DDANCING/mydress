@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { X, Send } from 'lucide-react';
 import { siteConfig } from '@/lib/site-config';
+import { trackWhatsAppClick } from '@/components/whatsapp-click-tracker';
+import { withWebsiteAttribution } from '@/lib/whatsapp-tracking';
 
 interface WhatsAppChatModalProps {
   isOpen: boolean;
@@ -39,7 +41,10 @@ export function WhatsAppChatModal({ isOpen, onClose }: WhatsAppChatModalProps) {
 
     // Redireciona para WhatsApp com a mensagem
     setTimeout(() => {
-      const whatsappUrl = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(userMsg)}`;
+      const whatsappUrl = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(
+        withWebsiteAttribution(userMsg)
+      )}`;
+      trackWhatsAppClick();
       window.open(whatsappUrl, '_blank');
       onClose();
     }, 500);

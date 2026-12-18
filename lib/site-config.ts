@@ -1,3 +1,5 @@
+import { withWebsiteAttribution } from "@/lib/whatsapp-tracking";
+
 // Aceita "localhost:3000" ou "www.site.com.br" no .env e devolve uma URL completa, sem barra no final
 const normalizeUrl = (value?: string) => {
   const raw = (value || "http://localhost:3000").trim().replace(/\/+$/, "");
@@ -79,9 +81,9 @@ export const companyLegalDescription = () => {
 };
 
 export const whatsappLink = (message?: string) =>
-  `https://wa.me/${siteConfig.whatsapp.number}${
-    message ? `?text=${encodeURIComponent(message)}` : ""
-  }`;
+  `https://wa.me/${siteConfig.whatsapp.number}?text=${encodeURIComponent(
+    withWebsiteAttribution(message)
+  )}`;
 
 export const formatAddress = () => {
   const a = siteConfig.address;

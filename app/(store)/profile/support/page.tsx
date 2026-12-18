@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Mail, Phone, MessageSquare, HelpCircle } from "lucide-react";
+import { whatsappLink } from "@/lib/site-config";
 
 function SupportPage() {
   return (
@@ -16,7 +17,7 @@ function SupportPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-6 justify-center">
             <a
-              href="https://wa.me/5548998359737"
+              href={whatsappLink("Olá! Preciso de ajuda com meu atendimento.")}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1 inline-flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white px-6 py-4 rounded-xl font-medium text-lg transition-colors shadow hover:scale-[1.04]"

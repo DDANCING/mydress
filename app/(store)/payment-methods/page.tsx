@@ -6,6 +6,7 @@ import { PiBarcodeBold } from "react-icons/pi";
 import { MdOutlineSecurity, MdVerifiedUser } from "react-icons/md";
 import { AiOutlineClockCircle } from "react-icons/ai";
 import { BiMoney } from "react-icons/bi";
+import { whatsappLink } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: 'Métodos de Pagamento',
@@ -261,7 +262,7 @@ export default function PaymentMethodsPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a
-              href="https://wa.me/5548998359737"
+              href={whatsappLink("Olá! Vim pelo site e tenho uma dúvida sobre pagamentos.")}
               target="_blank"
               rel="noopener noreferrer"
               className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"

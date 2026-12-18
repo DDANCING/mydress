@@ -8,6 +8,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { whatsappLink } from "@/lib/site-config";
 import { 
   MessageCircle, 
   Phone, 
@@ -56,7 +57,7 @@ export default function FAQPage() {
           <CardContent>
             <div className="grid md:grid-cols-3 gap-4">
               <a
-                href="https://wa.me/5548998359737"
+                href={whatsappLink("Olá! Preciso de ajuda com uma dúvida sobre a loja.")}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-3 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
@@ -453,7 +454,7 @@ export default function FAQPage() {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <a
-                href="https://wa.me/5548998359737"
+                href={whatsappLink("Olá! Vim pelo site e tenho dúvidas sobre pagamentos.")}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
