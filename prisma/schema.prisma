@@ -337,6 +337,7 @@ model Image {
 model Order {
   id             String      @id @default(uuid())
   buyerId        String
+  contactEmail   String?
   couponId       String?
   shippingMethod String?
   eventDate      DateTime?

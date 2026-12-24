@@ -46,12 +46,6 @@ export async function getProducts({ name }: GetProductsParams) {
       sku: true,
       rentalValue: true,
       isOnlyRental: true,
-      wishlists: {
-        select: {
-          id: true,
-          userId: true,
-        },
-      },
       category: {
         select: {
           id: true,

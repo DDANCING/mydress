@@ -26,11 +26,9 @@ const nextConfig = {
       hostname,
     })),
   },
-  // A compra online saiu do site público: links antigos e do Google levam para a página equivalente.
+  // Mantém aliases legados e deixa temporariamente desativadas as áreas de conta de cliente.
   redirects: async () => [
     ...[
-      ["/products", "/acervo"],
-      ["/product/:id", "/acervo"],
       ["/color", "/acervo"],
       ["/color/:id", "/acervo"],
       ["/category", "/ocasioes"],
@@ -38,9 +36,7 @@ const nextConfig = {
       ["/contact", "/agendar"],
       ["/faq", "/agendar"],
       ["/payment-methods", "/agendar"],
-      ["/cart", "/"],
       ["/wishlist", "/"],
-      ["/order/:path*", "/"],
       ["/profile/:path*", "/"],
       ["/testimonials/:path*", "/"],
     ].map(([source, destination]) => ({ source, destination, permanent: true })),

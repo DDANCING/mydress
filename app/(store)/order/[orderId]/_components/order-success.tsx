@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { CheckCircle, Calendar, Clock, Package, CreditCard, Truck, ArrowRight } from "lucide-react";
+import { CheckCircle, Calendar, Clock, Package, CreditCard, Truck } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -357,13 +357,6 @@ const OrderSuccess: React.FC<OrderSuccessProps> = ({ order }) => {
 
         {/* Ações */}
         <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
-          <Button asChild>
-            <Link href="/profile/orders">
-              Ver Meus Pedidos
-              <ArrowRight className="w-4 h-4 ml-2" />
-            </Link>
-          </Button>
-          
           <Button variant="outline" asChild>
             <Link href="/">
               Continuar Comprando

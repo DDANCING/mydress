@@ -46,6 +46,9 @@ Variáveis de ambiente (`.env`, nunca versionado):
 
 Fluxo: produto → carrinho (frete e cupom) → `/api/store/orders` cria o pedido → checkout (dados de entrega) → `/api/checkout` abre o Stripe → webhook confirma.
 
+- A compra pode ser feita sem conta; o acesso ao checkout e à confirmação do pedido é protegido por cookie httpOnly temporário.
+- Antes de publicar esta versão, aplique a migration no banco correto com `bunx prisma migrate deploy`.
+- Perfil e lista de desejos estão temporariamente desativados e redirecionam para a home; os dados existentes não são apagados.
 - Preço, frete, desconto e disponibilidade são sempre recalculados no servidor (`lib/store-orders.ts`). O navegador só envia as escolhas da cliente.
 - As regras de reserva (dias de preparação, devolução e conflitos entre aluguel e venda) ficam em `lib/booking-rules.ts` e valem para a página do produto, o carrinho e a API.
 - Cada pedido tem uma única data de evento/entrega.
@@ -58,6 +61,7 @@ Para rodar o build de produção localmente (`bun run start`) defina `AUTH_TRUST
 ## Segurança
 
 - **Limite de tentativas** (`lib/rate-limit.ts`): login, código 2FA, cadastro, recuperação de senha, cupons, frete, pedidos, checkout, newsletter e depoimentos. Os contadores ficam na tabela `RateLimit` do Postgres (criada com `prisma db push`), então valem para todas as instâncias da Vercel. O IP vem do `x-forwarded-for`, que a Vercel preenche; fora da Vercel, coloque um proxy que sobrescreva esse cabeçalho.
-- **APIs do painel**: o `middleware.ts` libera para clientes só as rotas de `customerApiRoutes` (`routes.ts`). Qualquer outra API fora de `publicRoutes` exige ADMIN, OWNER ou SELLER. As server actions do painel chamam `assertStaff()`.
+- **APIs do painel**: o `proxy.ts` libera para clientes só as rotas de `customerApiRoutes` (`routes.ts`). Qualquer outra API fora de `publicRoutes` exige ADMIN, OWNER ou SELLER. As server actions do painel chamam `assertStaff()`.
+- **Páginas públicas**: o proxy só executa em páginas da equipe, autenticação e APIs; catálogo e compras de convidados não consultam sessão no banco. A compatibilidade com pedidos antigos só lê o JWT assinado, sem buscar usuário no banco. A contagem de visitas da home foi desligada; o gráfico do painel ainda pode exibir dados históricos.
 - **Segredos obrigatórios**: sem `CRON_SECRET` e `SYNAPSE_SECRET` configurados, as rotas de cron e n8n ficam fechadas.
 - **Cabeçalhos de segurança**: ficam no `next.config.mjs`, que é o config que o Next carrega (o `next.config.ts` é ignorado enquanto o `.mjs` existir).

@@ -1,8 +1,9 @@
 import Stripe from "stripe";
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { z } from "zod";
 
-import { auth } from "@/auth";
+import { sessionAuth } from "@/lib/session-auth";
 import { db } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 import { siteConfig } from "@/lib/site-config";
@@ -15,13 +16,14 @@ import {
   getCouponError,
   getProductBookings,
 } from "@/lib/store-orders";
-import { RATE_LIMITS, rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { getIpFromHeaders, RATE_LIMITS, rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { guestOrderAccessCookieName, isGuestOrderId, verifyGuestOrderAccessToken } from "@/lib/guest-order-access";
 
 // Salva os dados de entrega e abre a sessão de pagamento do Stripe.
 // Valores vêm do banco; o frete é recalculado para o CEP do endereço informado.
 
 const bodySchema = z.object({
-  orderId: z.string().min(1),
+  orderId: z.string().uuid(),
   buyer: checkoutBuyerSchema,
 });
 
@@ -31,19 +33,30 @@ const toCents = (value: number) => Math.round(value * 100);
 
 export async function POST(req: Request) {
   try {
-    const session = await auth();
-    const email = session?.user?.email;
-    if (!email) return fail("Faça login para pagar", 401);
-
-    const attempt = await rateLimit(`checkout:email:${email}`, RATE_LIMITS.checkout);
-    if (!attempt.success) return tooManyRequests(attempt);
-
     const parsed = bodySchema.safeParse(await req.json());
     if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Dados inválidos");
     const { orderId, buyer: buyerData } = parsed.data;
+    if (!isGuestOrderId(orderId)) return fail("Pedido não encontrado", 404);
+
+    const accessToken = (await cookies()).get(guestOrderAccessCookieName(orderId))?.value;
+    const hasGuestAccess = accessToken
+      ? verifyGuestOrderAccessToken(orderId, accessToken)
+      : false;
+    if (accessToken && !hasGuestAccess) return fail("Pedido não encontrado", 404);
+
+    const session = hasGuestAccess ? null : await sessionAuth();
+    const sessionEmail = session?.user?.email;
+    if (!hasGuestAccess && !sessionEmail) return fail("Pedido não encontrado", 404);
+    if (sessionEmail && sessionEmail.toLowerCase() !== buyerData.email) {
+      return fail("O e-mail deve corresponder à conta do pedido", 403);
+    }
+
+    const ip = getIpFromHeaders(req.headers);
+    const attempt = await rateLimit(`checkout:ip:${ip}`, RATE_LIMITS.checkout);
+    if (!attempt.success) return tooManyRequests(attempt);
 
     const order = await db.order.findFirst({
-      where: { id: orderId, buyer: { email } },
+      where: hasGuestAccess ? { id: orderId } : { id: orderId, buyer: { email: sessionEmail } },
       include: {
         buyer: true,
         coupon: true,
@@ -60,26 +73,6 @@ export async function POST(req: Request) {
 
     const soldOut = order.orderItems.find((item) => item.product.isArchived);
     if (soldOut) return fail(`"${soldOut.product.name}" não está mais disponível`, 409);
-
-    // O CPF é único no cadastro. Se já pertence a outra ficha (ex.: cliente atendida na loja), mantemos a ficha atual.
-    const documentOwner = await db.buyer.findUnique({ where: { document: buyerData.document } });
-    const canSaveDocument = !documentOwner || documentOwner.id === order.buyerId;
-
-    await db.buyer.update({
-      where: { id: order.buyerId },
-      data: {
-        fullName: buyerData.fullName,
-        phone: buyerData.phone,
-        cep: buyerData.cep,
-        address: buyerData.address,
-        number: buyerData.number,
-        complement: buyerData.complement || null,
-        neighborhood: buyerData.neighborhood,
-        city: buyerData.city,
-        state: buyerData.state,
-        ...(canSaveDocument && { document: buyerData.document }),
-      },
-    });
 
     const subtotal = order.orderItems.reduce((acc, item) => acc + Number(item.subtotal), 0);
 
@@ -117,15 +110,36 @@ export async function POST(req: Request) {
     const discount = getCouponDiscount(order.coupon, subtotal);
     const totalAmount = Math.round((subtotal - discount + shipping.price) * 100) / 100;
 
-    // Atualizar o pedido também renova a reserva do vestido durante o pagamento
-    await db.order.update({
-      where: { id: order.id },
-      data: {
-        status: "PENDING",
-        shippingCost: shipping.price,
-        shippingTime: shipping.delivery_time,
-        totalAmount,
-      },
+    // O CPF é único no cadastro. Se já pertence a outra ficha, mantemos a ficha atual.
+    const documentOwner = await db.buyer.findUnique({ where: { document: buyerData.document } });
+    const canSaveDocument = !documentOwner || documentOwner.id === order.buyerId;
+
+    await db.$transaction(async (tx) => {
+      await tx.buyer.update({
+        where: { id: order.buyerId },
+        data: {
+          fullName: buyerData.fullName,
+          phone: buyerData.phone,
+          cep: buyerData.cep,
+          address: buyerData.address,
+          number: buyerData.number,
+          complement: buyerData.complement || null,
+          neighborhood: buyerData.neighborhood,
+          city: buyerData.city,
+          state: buyerData.state,
+          ...(canSaveDocument && { document: buyerData.document }),
+        },
+      });
+      await tx.order.update({
+        where: { id: order.id },
+        data: {
+          contactEmail: buyerData.email,
+          status: "PENDING",
+          shippingCost: shipping.price,
+          shippingTime: shipping.delivery_time,
+          totalAmount,
+        },
+      });
     });
 
     const line_items: Stripe.Checkout.SessionCreateParams.LineItem[] = order.orderItems.map((item) => ({
@@ -176,7 +190,7 @@ export async function POST(req: Request) {
           },
         },
       ],
-      customer_email: email,
+      customer_email: buyerData.email,
       client_reference_id: order.id,
       metadata: { orderId: order.id, buyerId: order.buyerId },
       payment_intent_data: { metadata: { orderId: order.id } },

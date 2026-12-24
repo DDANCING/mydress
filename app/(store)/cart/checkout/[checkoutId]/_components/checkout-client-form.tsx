@@ -38,7 +38,7 @@ export type CheckoutOrder = {
     type: "SALE" | "RENTAL";
     unitPrice: number;
   }[];
-  buyer: CheckoutBuyerInput & { email: string };
+  buyer: CheckoutBuyerInput;
 };
 
 const digits = (value: string) => value.replace(/\D/g, "");
@@ -172,8 +172,8 @@ export default function CheckoutClientForm({ order, canceled }: { order: Checkou
               <Field label="Nome completo" error={errors.fullName?.message} className="sm:col-span-2">
                 <Input autoComplete="name" {...register("fullName")} />
               </Field>
-              <Field label="E-mail">
-                <Input value={order.buyer.email} disabled className="bg-muted" />
+              <Field label="E-mail" error={errors.email?.message}>
+                <Input type="email" autoComplete="email" {...register("email")} />
               </Field>
               <Field label="Celular com DDD" error={errors.phone?.message}>
                 <Input

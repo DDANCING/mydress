@@ -32,7 +32,7 @@ const OrdersPage = async () => {
   return {
     id: item.id,
     fullName: item.buyer.fullName,
-    email: item.buyer.email ?? "",
+    email: item.contactEmail ?? item.buyer.email ?? "",
     phone: item.buyer.phone ?? "",
     isPaid: item.isPaid,
     method: item.paymentMethod ?? "",
