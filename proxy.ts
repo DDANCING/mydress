@@ -1,10 +1,7 @@
-import authConfig from "./auth.config"
-import NextAuth from "next-auth"
 import { DEFAULT_LOGIN_REDIRECT, apiAuthPrefix, authRoutes, isPublicRoute, customerApiRoutes, matchesRoute, staffRoles } from "@/routes"
+import { sessionAuth } from "@/lib/session-auth";
 
-const { auth } = NextAuth(authConfig);
-
-export default auth((req) => {
+export const proxy = sessionAuth((req) => {
    const { nextUrl } = req; 
    const isLoggedIn = !!req.auth;
 
@@ -54,5 +51,11 @@ export default auth((req) => {
 })
 
 export const config = {
-  matcher: ['/((?!.*\\..*|_next).*)', '/', '/(api|trpc)(.*)'],
+  matcher: [
+    "/dashboard/:path*",
+    "/newstore",
+    "/api/:path*",
+    "/trpc/:path*",
+    "/auth/:path*",
+  ],
 }

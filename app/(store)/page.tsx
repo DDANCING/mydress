@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 
-import { registerVisitor } from "@/actions/register-visitor";
 import {
   crisLooks,
   experiencePhotos,
@@ -84,8 +83,6 @@ const galleryItem: LightboxItem = {
 };
 
 export default async function Home() {
-  await registerVisitor();
-
   return (
     <>
       <script

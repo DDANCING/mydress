@@ -32,7 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { getVisitorsData } from "@/actions/register-visitor"
+import { getVisitorsData } from "@/actions/get-visitors-data"
 
 const chartConfig = {
   desktop: {

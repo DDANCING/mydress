@@ -30,7 +30,6 @@ import { Calendar } from "@/components/ui/calendar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface CartClientProps {
-  user: { name: string; email: string };
   searchParams?: { success?: string; canceled?: string; orderId?: string };
 }
 

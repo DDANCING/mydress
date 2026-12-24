@@ -3,11 +3,9 @@
 import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { StoreProduct } from "@/app/types";
-import { Button } from "@/components/ui/button";
 
 type Testimonial = {
   quote: string;
@@ -134,11 +132,6 @@ const rotations = useMemo(() => {
         <span className="text-lg text-muted-foreground mb-2 text-center">
           Ainda não temos testemunhos por aqui!
         </span>
-        <Link href="/profile/orders">
-          <Button className="mt-4 px-6 py-2 rounded-full bg-primary">
-            Veja seus pedidos e avalie!
-          </Button>
-        </Link>
       </div>
     );
   }

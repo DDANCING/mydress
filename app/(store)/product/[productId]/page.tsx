@@ -4,7 +4,6 @@ import { getProductWithSuggestions } from "@/actions/getProductWithSuggestions";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { getProductBookings } from "@/lib/store-orders";
 import type { Metadata } from "next";
@@ -64,20 +63,8 @@ export async function generateMetadata({ params }: CategoryIdPageProps): Promise
 const page = async ({ params }: CategoryIdPageProps) => {
   const { productId } = await params;
 
-  const user = await auth();
-  const userId = user?.user?.id;
-
-  const wishlistItems = await db.wishlist.findMany({
-    where: {
-      userId,
-      productId: productId,
-    },
-  });
-
   // Contratos do painel + pedidos do site (pagos, boletos em aberto e checkouts em andamento)
   const bookings = (await getProductBookings([productId])).get(productId) ?? [];
-
-  const isInWishlist = wishlistItems.length > 0;
 
   const { product, suggestedProducts } = await getProductWithSuggestions(productId);
 
@@ -158,7 +145,7 @@ const page = async ({ params }: CategoryIdPageProps) => {
           </div>
         </Card>
         <ProductClient
-          wishlist={isInWishlist}
+          wishlist={false}
           product={mappedProduct}
           suggestedProducts={mappedSuggestedProducts}
           bookings={bookings}
@@ -171,8 +158,7 @@ const page = async ({ params }: CategoryIdPageProps) => {
     <div className="mt-20">
       {jsonLdScript}
       <ProductClient
-        userId={userId}
-        wishlist={isInWishlist}
+        wishlist={false}
         product={mappedProduct}
         suggestedProducts={mappedSuggestedProducts}
         bookings={bookings}

@@ -1,7 +1,6 @@
 import { getProducts } from "@/actions/getProducts";
 import ProductCard from "../_components/ui/product-card";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
-import { auth } from "@/auth";
 
 export const metadata = {
   title: "Vestidos para alugar",
@@ -15,9 +14,6 @@ export default async function ProductsPage(props: any) {
   const searchParams = props.searchParams && typeof props.searchParams.then === "function"
     ? await props.searchParams
     : props.searchParams;
-
-  const user = await auth();
-  const userId = user?.user?.id;
 
   const nameParam = searchParams?.name;
   const nameFilter = typeof nameParam === "string"
@@ -39,7 +35,6 @@ export default async function ProductsPage(props: any) {
       description: typeof product.description === "string" ? product.description : undefined,
       reviewCount: typeof product.reviewCount === "number" ? product.reviewCount : undefined,
       sku: typeof product.sku === "string" ? product.sku : "",
-      initialInWishlist: product.wishlists.some((wishlist) => wishlist.userId === userId),
     };
   });
 
@@ -69,7 +64,7 @@ export default async function ProductsPage(props: any) {
         </div>
         <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-4 my-4 mx-auto">
           {products.map((product) => (
-            <ProductCard initialInWishlist={product.initialInWishlist} key={product.id} product={product} />
+            <ProductCard key={product.id} product={product} />
           ))}
         </div>
       </div>

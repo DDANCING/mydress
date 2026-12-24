@@ -1,12 +1,17 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { isDateAvailable, isSameEventDay } from "@/lib/booking-rules";
 import { quoteShipping } from "@/lib/shipping";
 import { getCouponDiscount, getCouponError, getProductBookings, getUnitPrice } from "@/lib/store-orders";
-import { RATE_LIMITS, rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { getIpFromHeaders, RATE_LIMITS, rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import {
+  createGuestOrderAccessToken,
+  GUEST_ORDER_ACCESS_TTL_SECONDS,
+  guestOrderAccessCookieName,
+} from "@/lib/guest-order-access";
 
 // Cria o pedido da loja a partir do carrinho.
 // O navegador envia só o que a cliente escolheu; preço, frete, desconto e disponibilidade são calculados aqui.
@@ -31,11 +36,8 @@ const fail = (message: string, status = 400) => NextResponse.json({ error: messa
 
 export async function POST(req: Request) {
   try {
-    const session = await auth();
-    const email = session?.user?.email;
-    if (!session?.user?.id || !email) return fail("Faça login para finalizar a compra", 401);
-
-    const attempt = await rateLimit(`store-order:user:${session.user.id}`, RATE_LIMITS.storeOrder);
+    const ip = getIpFromHeaders(req.headers);
+    const attempt = await rateLimit(`store-order:ip:${ip}`, RATE_LIMITS.storeOrder);
     if (!attempt.success) return tooManyRequests(attempt);
 
     const parsed = bodySchema.safeParse(await req.json());
@@ -80,9 +82,7 @@ export async function POST(req: Request) {
       if (couponError) return fail(couponError);
     }
 
-    const existingBuyer = await db.buyer.findUnique({ where: { email } });
-
-    const bookings = await getProductBookings(productIds, { excludeBuyerId: existingBuyer?.id });
+    const bookings = await getProductBookings(productIds);
     for (const { item, product } of lines) {
       const available = isDateAvailable({
         date: item.eventDate,
@@ -97,37 +97,47 @@ export async function POST(req: Request) {
 
     const discount = getCouponDiscount(coupon, subtotal);
     const totalAmount = Math.round((subtotal - discount + shipping.price) * 100) / 100;
+    const orderId = randomUUID();
+    const accessToken = createGuestOrderAccessToken(orderId);
 
-    // Ficha da cliente criada só depois de tudo validado; endereço e CPF são pedidos no checkout
-    const buyer =
-      existingBuyer ?? (await db.buyer.create({ data: { fullName: session.user.name || email, email, cep } }));
-
-    const order = await db.order.create({
-      data: {
-        buyerId: buyer.id,
-        isPaid: false,
-        status: "PENDING",
-        paymentMethod: null,
-        installments: 1,
-        totalAmount,
-        shippingMethod: shipping.name,
-        shippingCost: shipping.price,
-        shippingTime: shipping.delivery_time,
-        eventDate,
-        couponId: coupon?.id ?? null,
-        orderItems: {
-          create: lines.map(({ item, unitPrice }) => ({
-            productId: item.productId,
-            type: item.type,
-            quantity: 1,
-            unitPrice,
-            subtotal: unitPrice,
-          })),
+    const order = await db.$transaction(async (tx) => {
+      const buyer = await tx.buyer.create({ data: { fullName: "Cliente da loja" } });
+      return tx.order.create({
+        data: {
+          id: orderId,
+          buyerId: buyer.id,
+          isPaid: false,
+          status: "PENDING",
+          paymentMethod: null,
+          installments: 1,
+          totalAmount,
+          shippingMethod: shipping.name,
+          shippingCost: shipping.price,
+          shippingTime: shipping.delivery_time,
+          eventDate,
+          couponId: coupon?.id ?? null,
+          orderItems: {
+            create: lines.map(({ item, unitPrice }) => ({
+              productId: item.productId,
+              type: item.type,
+              quantity: 1,
+              unitPrice,
+              subtotal: unitPrice,
+            })),
+          },
         },
-      },
+      });
     });
 
-    return NextResponse.json({ id: order.id }, { status: 201 });
+    const response = NextResponse.json({ id: order.id }, { status: 201 });
+    response.cookies.set(guestOrderAccessCookieName(order.id), accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: GUEST_ORDER_ACCESS_TTL_SECONDS,
+    });
+    return response;
   } catch (error) {
     console.error("[STORE_ORDER_POST]", error);
     return fail("Não foi possível criar o pedido. Tente novamente.", 500);

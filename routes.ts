@@ -24,6 +24,8 @@ export const publicRoutes = [
   "/api/webhook",
   "/api/products",
   "/api/products/:productId/availability",
+  "/api/store/orders",
+  "/api/checkout",
   "/api/bio/whatsapp-click",
   "/api/webhooks/stripe",
   "/api/auth/callback",
@@ -50,8 +52,6 @@ export const publicRoutes = [
  * Todas as outras APIs fora de publicRoutes são exclusivas da equipe (ADMIN, OWNER, SELLER).
  */
 export const customerApiRoutes = [
-  "/api/store/orders",
-  "/api/checkout",
   "/api/testimonials",
   "/api/user/image",
   "/api/users/:email/addresses",

@@ -1,7 +1,9 @@
 import { notFound, redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { cookies } from "next/headers";
+import { sessionAuth } from "@/lib/session-auth";
 import { db } from "@/lib/db";
 import { getCouponDiscount } from "@/lib/store-orders";
+import { guestOrderAccessCookieName, isGuestOrderId, verifyGuestOrderAccessToken } from "@/lib/guest-order-access";
 import CheckoutClientForm, { CheckoutOrder } from "./_components/checkout-client-form";
 
 // O carrinho antigo gravava valores fictícios no cadastro; não mostrá-los como se fossem da cliente
@@ -16,14 +18,20 @@ interface CheckoutIdPageProps {
 const CheckoutPage = async ({ params, searchParams }: CheckoutIdPageProps) => {
   const { checkoutId } = await params;
   const { canceled } = await searchParams;
-  const session = await auth();
+  if (!isGuestOrderId(checkoutId)) notFound();
 
-  if (!session?.user?.email) {
-    redirect(`/auth/login?callbackUrl=${encodeURIComponent(`/cart/checkout/${checkoutId}`)}`);
-  }
+  const accessToken = (await cookies()).get(guestOrderAccessCookieName(checkoutId))?.value;
+  const hasGuestAccess = accessToken
+    ? verifyGuestOrderAccessToken(checkoutId, accessToken)
+    : false;
+  if (accessToken && !hasGuestAccess) notFound();
+
+  const session = hasGuestAccess ? null : await sessionAuth();
+  const email = session?.user?.email;
+  if (!hasGuestAccess && !email) notFound();
 
   const order = await db.order.findFirst({
-    where: { id: checkoutId, buyer: { email: session.user.email } },
+    where: hasGuestAccess ? { id: checkoutId } : { id: checkoutId, buyer: { email } },
     include: {
       buyer: true,
       coupon: true,
@@ -70,7 +78,7 @@ const CheckoutPage = async ({ params, searchParams }: CheckoutIdPageProps) => {
     })),
     buyer: {
       fullName: order.buyer.fullName,
-      email: order.buyer.email ?? session.user.email,
+      email: order.contactEmail ?? order.buyer.email ?? email ?? "",
       phone: clean(order.buyer.phone),
       document: clean(order.buyer.document),
       cep: clean(order.buyer.cep),
